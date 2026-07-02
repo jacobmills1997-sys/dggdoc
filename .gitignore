@@ -1,0 +1,20 @@
+# generated output
+out/
+test_out/
+
+# local content (documents and campaign-specific scripts stay off the repo)
+test_inputs/
+generate.py
+CAMPAIGN_NOTES.md
+*.docx
+*.odt
+*.pdf
+
+# python
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.venv/
+venv/

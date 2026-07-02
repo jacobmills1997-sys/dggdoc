@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dggdoc"
+version = "0.1.0"
+description = "Digital Ground Game on-brand document generation: PDFs, slide decks, and MediaWiki pages from Markdown, Word, LaTeX, ODT, HTML, wikitext, and groff."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Digital Ground Game" }]
+dependencies = [
+    "fpdf2>=2.7",
+]
+
+[project.optional-dependencies]
+# Ingest parsers install on demand at runtime too (ensure_package); declare
+# them here for clean environments and CI.
+md = ["markdown-it-py"]
+latex = ["pylatexenc"]
+docx = ["python-docx"]
+slides = ["python-pptx"]
+all = ["markdown-it-py", "pylatexenc", "python-docx", "python-pptx"]
+
+[project.scripts]
+dggdoc = "dggdoc.cli:main"
+
+[tool.setuptools]
+packages = ["dggdoc", "dggdoc.ingest"]
+
+[tool.setuptools.package-data]
+dggdoc = ["fonts/*.ttf"]
