@@ -459,5 +459,29 @@ def blocks_to_pptx(meta, blocks, out_path):
             ts = slide(L_TITLE_ONLY)
             ts.placeholders[0].text = _plain(state["title"] or "Table")
             _add_table(ts, payload.get("header"), payload.get("rows", []))
+        elif kind == "img":
+            flush()
+            _add_picture(slide(L_TITLE_ONLY), state["title"], payload)
     flush()
     prs.save(out_path)
+
+
+def _add_picture(ts, title, payload, W=13.333, M=0.75):
+    """Image on its own Title Only slide, centered and fit below the title."""
+    import io
+    ts.placeholders[0].text = _plain(title or "Figure")
+    data = payload.get("data")
+    src = io.BytesIO(data) if data is not None else payload.get("path")
+    if src is None:
+        return
+    try:
+        pic = ts.shapes.add_picture(src, Inches(M), Inches(2.2),
+                                    width=Inches(W - 2 * M))
+    except Exception:
+        return
+    max_h = Inches(7.5 - 2.6)
+    if pic.height > max_h:
+        ratio = max_h / pic.height
+        pic.width = int(pic.width * ratio)
+        pic.height = max_h
+    pic.left = int((Inches(W) - pic.width) / 2)

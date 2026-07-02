@@ -48,6 +48,7 @@ what appears in the PDF; use whichever source column matches your tool.
 | Table (brand-blue header row) | GFM table | Insert table; first row is the header |
 | Quiet outlined note box | `> quoted text` or `> [!NOTE] text` | **Quote** paragraph style (Word/LibreOffice) |
 | Red-bar callout (the page's accent) | `> [!IMPORTANT] text` | Not expressible; use Markdown or ask for an edit |
+| Image / chart / map | Not carried from Markdown | Insert image in the doc; `.docx` images carry into PDFs and slides |
 
 Notes on the boxes: `[!NOTE]` and `[!TIP]` give the quiet outlined box;
 `[!IMPORTANT]`, `[!WARNING]`, and `[!CAUTION]` give the red-bar callout. Use at
@@ -56,7 +57,9 @@ most one callout per page; the red bar is the brand's single accent.
 ### Title, subtitle, author, date
 
 The title comes from the document itself (first Heading 1 / `# line`, LaTeX
-`\title`, a real file title property). Everything else is a flag:
+`\title`, a real file title property). A short list of names directly under
+the title ("A. Person, B. Person" or "By Someone") is read as the byline and
+becomes the author line on the cover. Everything else is a flag:
 
 ```bash
 dggdoc ingest plan.docx --subtitle "What this covers" --author "Field Team" --date "July 2026"
@@ -67,10 +70,12 @@ tag (e.g. INTERNAL REPORT). Memos read `--author` as FROM and the title as RE.
 
 ### What does NOT carry over
 
-Images, footnotes, math, comments, and colors/fonts you set by hand are
-dropped; nested lists flatten to one level. The brand layer owns all styling,
-which is the point. If a document must be exact, it can be hand-built in
-Python instead (see below).
+Images carry over from `.docx` only (inline in PDFs, one slide each in decks,
+an upload-me marker in wiki output); other formats drop them. Footnotes, math,
+comments, and colors/fonts you set by hand are dropped everywhere; nested
+lists flatten to one level. The brand layer owns all styling, which is the
+point. If a document must be exact, it can be hand-built in Python instead
+(see below).
 
 ## 4. Slides specifics
 

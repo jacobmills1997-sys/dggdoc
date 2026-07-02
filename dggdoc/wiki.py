@@ -73,6 +73,10 @@ def blocks_to_wikitext(meta, blocks):
             out.append(f'<div class="dgg-note">{inline_to_wiki(payload)}</div>')
         elif kind == "table":
             out.append(_table_to_wiki(payload))
+        elif kind == "img":
+            # Wiki images must be uploaded to the wiki itself; leave a marker.
+            out.append("<!-- image omitted: upload to the wiki and insert "
+                       "[[File:...]] here -->")
         else:
             raise ValueError(f"Unknown block kind: {kind!r}")
     return "\n\n".join(out) + "\n"

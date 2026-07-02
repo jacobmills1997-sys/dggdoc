@@ -164,9 +164,11 @@ a declared title: LaTeX `\title`, docx/odt title property, HTML `<title>`,
 man `.TH`, ms `.TL`) becomes the document title and is lifted out of the body.
 Inline: bold -> `**`, italic -> `__`, links -> `[text](url)`.
 
-Fidelity is a deliberate subset. Dropped or flattened: images, footnotes, math,
-nested lists past one level, inline code styling, and cell-level formatting
-inside tables. LaTeX reads a practical macro set (sectioning, `textbf/textit/
+Fidelity is a deliberate subset. Images carry over from `.docx` (an `img`
+block: inline in PDFs, own slide in decks, upload marker in wikitext); other
+formats drop them. Dropped or flattened everywhere: footnotes, math, nested
+lists past one level, inline code styling, and cell-level formatting inside
+tables. LaTeX reads a practical macro set (sectioning, `textbf/textit/
 emph/underline`, `itemize/enumerate`, `tabular`, `href/url`); unknown macros
 degrade to their argument text. When a document must be exact, hand-author the
 blocks instead.

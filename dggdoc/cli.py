@@ -13,9 +13,23 @@ Outputs default to ./out/ under the current directory.
 """
 import argparse
 import os
+import re
 import sys
 
 from .brand import plain_text, safe_name
+
+
+def _is_byline(s):
+    """True for a short list of names ('A. Person, B. Person, Et al' or
+    'By Someone') -- no sentence punctuation, mostly capitalized words."""
+    s = s.rstrip(".")
+    if not s or len(s) > 110 or re.search(r"[.!?:;]", s):
+        return False
+    if not (s.lower().startswith("by ") or "," in s):
+        return False
+    words = [w for w in re.split(r"[\s,]+", s) if w]
+    caps = sum(1 for w in words if w[:1].isupper())
+    return len(words) <= 14 and caps >= max(2, len(words) // 2)
 from .render import build_doc, EXT, TEMPLATES
 
 
@@ -53,6 +67,14 @@ def cmd_ingest(a):
     if not meta.get("title") and blocks and blocks[0][0] == "h1":
         meta["title"] = plain_text(blocks[0][1])
         blocks = blocks[1:]
+        # A name-list paragraph directly under the title is a byline: it
+        # becomes the cover author line instead of stray body text.
+        if not meta.get("author") and blocks and blocks[0][0] == "p":
+            cand = plain_text(blocks[0][1]).strip()
+            if _is_byline(cand):
+                meta["author"] = (cand[3:].strip()
+                                  if cand.lower().startswith("by ") else cand)
+                blocks = blocks[1:]
     for key in ("title", "subtitle", "author", "date", "label"):
         if getattr(a, key):
             meta[key] = getattr(a, key)

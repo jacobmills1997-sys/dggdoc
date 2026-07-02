@@ -349,6 +349,7 @@ class DGGDoc(FPDF):
     #   ("callout", "Red-bar highlight line.")
     #   ("note", "Outlined aside.")
     #   ("table", {"header": ["A", "B"], "rows": [["1", "2"], ...]})
+    #   ("img", {"data": bytes})  or  {"path": "file.png"}
     # Inline markdown (**bold**, [text](url)) is passed through to fpdf2. Note a
     # literal "--" or "**" in payload text is eaten as a formatting marker (see
     # STYLEGUIDE.md); ingesters should escape or normalize those.
@@ -356,7 +357,9 @@ class DGGDoc(FPDF):
         x = self.l_margin if x is None else x
         w = self.CW if w is None else w
 
-        def safe(p):
+        def safe(kind, p):
+            if kind == "img":
+                return p
             if isinstance(p, str):
                 return pdf_safe(p)
             if isinstance(p, list):
@@ -365,7 +368,7 @@ class DGGDoc(FPDF):
                     "rows": [[pdf_safe(c) for c in r]
                              for r in p.get("rows", [])]}
 
-        blocks = [(kind, safe(payload)) for kind, payload in blocks]
+        blocks = [(kind, safe(kind, payload)) for kind, payload in blocks]
         for i, (kind, payload) in enumerate(blocks):
             # Headings render plain (cell, no markdown), so inline markers an
             # ingester added (e.g. a bold heading run in a .docx) must go.
@@ -385,6 +388,8 @@ class DGGDoc(FPDF):
             elif kind == "table":
                 self.block_table(payload.get("header"),
                                  payload.get("rows", []), x, w)
+            elif kind == "img":
+                self.image_block(payload, x, w)
             elif kind == "p":
                 self.para(payload, x, w, 10, INK, gap=2.2)
             elif kind == "ul":
@@ -400,6 +405,37 @@ class DGGDoc(FPDF):
                                 red_bar=False, outline=True, gap=3.0)
             else:
                 raise ValueError(f"Unknown block kind: {kind!r}")
+
+    def image_block(self, payload, x=None, w=None, gap=3.0):
+        """Render an ("img", {"data": bytes} or {"path": str}) block: centered,
+        natural size at 96dpi capped to the column width and to most of a page.
+        Unreadable image data is skipped rather than fatal."""
+        import io
+        x = self.l_margin if x is None else x
+        w = self.CW if w is None else w
+        data = payload.get("data")
+        src = io.BytesIO(data) if data is not None else payload.get("path")
+        if src is None:
+            return
+        try:
+            from PIL import Image as PILImage
+            with PILImage.open(io.BytesIO(data) if data is not None
+                               else src) as im:
+                iw, ih = im.size
+        except Exception:
+            return
+        disp_w = min(w, iw * 25.4 / 96)
+        disp_h = disp_w * ih / iw
+        max_h = self.h - self.t_margin - self.b_margin - 20
+        if disp_h > max_h:
+            disp_w, disp_h = disp_w * max_h / disp_h, max_h
+        self.ensure_space(min(disp_h + gap, max_h))
+        try:
+            self.image(src, x=x + (w - disp_w) / 2, y=self.get_y(),
+                       w=disp_w, h=disp_h)
+        except Exception:
+            return
+        self.set_y(self.get_y() + disp_h + gap)
 
     def col_pair(self, left_fn, right_fn, gap=8.0):
         colw = (self.CW - gap) / 2

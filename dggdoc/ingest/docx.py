@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Word .docx -> block IR (python-docx)."""
+"""Word .docx -> block IR (python-docx). Embedded images become img blocks."""
 from ..brand import ensure_package
 from .common import esc, clean
 
@@ -50,6 +50,18 @@ def blocks_from_docx(path):
                 out.append(f"[{inner}]({url})" if url and inner else inner)
         return clean("".join(out))
 
+    def images_of(p):
+        """Bytes of every inline picture in the paragraph (DrawingML blips)."""
+        out = []
+        for blip in p._p.findall(".//" + qn("a:blip")):
+            rid = blip.get(qn("r:embed"))
+            if rid and rid in p.part.rels:
+                try:
+                    out.append(p.part.rels[rid].target_part.blob)
+                except (AttributeError, KeyError):
+                    continue
+        return out
+
     def kind_of(p):
         name = (p.style.name or "").lower()
         if name.startswith("heading"):
@@ -83,6 +95,7 @@ def blocks_from_docx(path):
         nonlocal pending
         kind = kind_of(p)
         md = para_md(p)
+        imgs = images_of(p)
         if kind in ("ul", "ol"):
             if md:
                 if pending and pending[0] == kind:
@@ -90,10 +103,14 @@ def blocks_from_docx(path):
                 else:
                     flush_list()
                     pending = (kind, [md])
+            if imgs:
+                flush_list()
+                blocks.extend(("img", {"data": d}) for d in imgs)
             return
         flush_list()
         if md:
             blocks.append((kind, md))
+        blocks.extend(("img", {"data": d}) for d in imgs)
 
     # Walk the body in document order so tables interleave with paragraphs.
     for child in doc.element.body.iterchildren():
