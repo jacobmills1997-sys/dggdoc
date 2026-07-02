@@ -55,6 +55,12 @@ def _add_ingest_args(ap):
     ap.add_argument("--author")
     ap.add_argument("--date")
     ap.add_argument("--label")
+    ap.add_argument("--to", help="memo/brief template: the TO line")
+    ap.add_argument("--cta", help="pitch template: call-to-action line")
+    ap.add_argument("--contact-name", dest="contact_name",
+                    help="pitch template: contact name in the CTA box")
+    ap.add_argument("--contact-email", dest="contact_email",
+                    help="pitch template: contact email in the CTA box")
     ap.add_argument("--out")
 
 
@@ -75,7 +81,8 @@ def cmd_ingest(a):
                 meta["author"] = (cand[3:].strip()
                                   if cand.lower().startswith("by ") else cand)
                 blocks = blocks[1:]
-    for key in ("title", "subtitle", "author", "date", "label"):
+    for key in ("title", "subtitle", "author", "date", "label",
+                "to", "cta", "contact_name", "contact_email"):
         if getattr(a, key):
             meta[key] = getattr(a, key)
     meta.setdefault("title", os.path.splitext(os.path.basename(a.input))[0])

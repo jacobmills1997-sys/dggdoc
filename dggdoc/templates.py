@@ -22,9 +22,27 @@ meta keys by template (all strings, all optional unless noted):
 from fpdf.enums import XPos, YPos
 
 from .brand import (
-    DGGDoc, lh_for,
+    DGGDoc, lh_for, plain_text,
     BRAND, DARK, RED, INK, MUTED, PERI,
 )
+
+_FOREWORD_NAMES = {"foreword", "preface"}
+
+
+def _split_foreword(blocks):
+    """If the document opens with a Foreword/Preface section, split it off:
+    returns (lead_blocks, foreword_blocks, rest). lead_blocks are any loose
+    paragraphs before the foreword heading (affiliation lines and the like);
+    the foreword body runs to the next heading. (None, None, blocks) when the
+    first heading is not a foreword."""
+    headings = ("h1", "h2", "h3")
+    idx = next((i for i, (k, _) in enumerate(blocks) if k in headings), None)
+    if idx is None or \
+            plain_text(blocks[idx][1]).strip().lower() not in _FOREWORD_NAMES:
+        return None, None, blocks
+    end = next((i for i in range(idx + 1, len(blocks))
+                if blocks[i][0] in headings), len(blocks))
+    return blocks[:idx], blocks[idx + 1:end], blocks[end:]
 
 
 class _RunningDoc(DGGDoc):
@@ -67,7 +85,7 @@ class Report(_RunningDoc):
         self._header_y = 13.0
         self.set_auto_page_break(True, margin=18)
 
-    def cover(self):
+    def cover(self, lead=None, foreword=None):
         m = self.meta
         self.add_page()
         self.set_y(40)
@@ -101,10 +119,22 @@ class Report(_RunningDoc):
             self.cell(self.CW, lh_for(9), meta_line,
                       new_x=XPos.LEFT, new_y=YPos.NEXT)
 
+        # A leading Foreword/Preface section renders here on the title page:
+        # loose lead-in lines muted, then the foreword under its own subhead.
+        if lead or foreword:
+            self.set_y(self.get_y() + 8)
+        for kind, payload in lead or []:
+            if kind == "p":
+                self.para(payload, self.l_margin, self.CW, 9, MUTED, gap=1.2)
+        if foreword:
+            self.section("Foreword", self.l_margin, self.CW)
+            self.render_blocks(foreword)
+
     def build(self):
-        self.cover()
+        lead, foreword, rest = _split_foreword(self.blocks)
+        self.cover(lead, foreword)
         self.add_page()
-        self.render_blocks(self.blocks)
+        self.render_blocks(rest)
 
 
 class Memo(_RunningDoc):

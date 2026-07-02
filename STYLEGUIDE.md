@@ -16,7 +16,8 @@ The library is the installable `dggdoc` package (`pip install -e .`, CLI
   two disagree, the code wins; fix this doc.
 - `dggdoc/templates.py` holds the content-free layout classes, each taking
   `(meta, blocks)`:
-  - `Report` = multi-page (cover, running header/footer, auto page breaks).
+  - `Report` = multi-page (cover, running header/footer, auto page breaks). A
+    leading Foreword/Preface section renders on the cover page.
   - `Memo` = short memo/brief (masthead, TO/FROM/DATE/RE header, body).
   - `Pitch` = outward pitch (masthead, big title, body, red-bar CTA close).
   - `OnePager` = generic single page (sets `.overflowed` if content spills).
