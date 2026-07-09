@@ -109,6 +109,8 @@ the CSS defines, and round-trip back through the `.wiki` ingester.
     `MediaWiki:Common.css` for the org wiki.
   - `render.py` / `cli.py` - template dispatch and the `dggdoc` command.
   - `fonts/` - bundled Roboto / Roboto Condensed TTFs (ship with the package).
+  - `assets/` - the bundled DGG logo mark (SVG source + derived PNGs), used as
+    the slide-title hero and the bottom-right watermark.
 - Root scripts (all runnable directly):
   - `ingest.py` / `slides.py` / `dgg_pdf.py` - thin shims into the package.
   - `report.py` / `memo.py` - runnable demos of the Report/Memo templates with

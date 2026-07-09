@@ -4,11 +4,13 @@ test_out/
 
 # local content (documents and campaign-specific scripts stay off the repo)
 test_inputs/
+RyanGettyPitch/
 generate.py
 CAMPAIGN_NOTES.md
 *.docx
 *.odt
 *.pdf
+*.pptx
 
 # python
 __pycache__/

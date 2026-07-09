@@ -30,4 +30,4 @@ dggdoc = "dggdoc.cli:main"
 packages = ["dggdoc", "dggdoc.ingest"]
 
 [tool.setuptools.package-data]
-dggdoc = ["fonts/*.ttf"]
+dggdoc = ["fonts/*.ttf", "assets/*.png", "assets/*.svg"]

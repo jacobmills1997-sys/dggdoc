@@ -22,11 +22,19 @@ Styled layouts: DGG Title, DGG Section (brand-blue), DGG Content (masthead +
 title + bullets), DGG Two Content, DGG Title Only, DGG Closing (brand-blue),
 DGG Blank. Fonts are native Google Fonts, so they resolve on import.
 
+The bundled DGG mark (assets/) carries the brand across the deck: the title
+layout features it as the hero (in place of the text masthead), and every other
+layout gets it as a faint bottom-right watermark -- blue on light layouts, white
+on the brand-blue ones. Because it lives on the layouts, every slide (starter,
+auto-built, or hand-made) inherits it.
+
 NOTE: verified structurally and via a LibreOffice preview here; final
 confirmation that Google Slides surfaces the layouts as selectable must be done
 by importing the file (that cannot be tested from this environment).
 """
+import os
 import re
+import struct
 
 from .brand import (ensure_package, BRAND, DARK, RED, INK, PAPER, PERI, MUTED,
                     WHITE)
@@ -43,6 +51,12 @@ from lxml import etree
 HEAD = "Roboto Condensed"
 BODY = "Roboto"
 A_NS = "http://schemas.openxmlformats.org/drawingml/2006/main"
+
+# Bundled DGG mark (see assets/build_logo_pngs.py for how the PNGs derive from
+# the SVG). Opaque rasters; watermark opacity is applied per-use in the XML.
+_ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
+LOGO_BLUE = os.path.join(_ASSETS, "dgg_logo_blue.png")    # DARK ink, opaque
+LOGO_WHITE = os.path.join(_ASSETS, "dgg_logo_white.png")  # white ink, opaque
 
 # Built-in layout indices in the default python-pptx template.
 # L_CLOSING is 'Content with Caption' (title + horizontal body); NOT layout 9,
@@ -68,6 +82,13 @@ def _xesc(s):
 def _next_id():
     _ID[0] += 1
     return _ID[0]
+
+
+def _png_aspect(path):
+    """Width/height of a PNG from its IHDR, without pulling in Pillow."""
+    with open(path, "rb") as f:
+        w, h = struct.unpack(">II", f.read(24)[16:24])
+    return w / h
 
 
 # ==========================================================================
@@ -108,6 +129,47 @@ def deco_text(layout, x, y, w, h, text, size, color, font, bold=True, algn="l"):
          int(Inches(w)), int(Inches(h)), algn, int(size * 100),
          1 if bold else 0, hexv(color), font, _xesc(text))
     layout.shapes._spTree.append(parse_xml(xml))
+
+
+def deco_picture(layout, x, y, w, image_path, alpha=None, to_back=False):
+    """Embed an image as layout decoration, so it shows on every slide built
+    from the layout. LayoutShapes has no add_picture, so relate the image part
+    by hand and append a raw <p:pic>. `alpha` (0..100000) applies a:alphaModFix
+    for a watermark; `to_back` drops it behind content."""
+    h = w / _png_aspect(image_path)
+    _, rId = layout.part.get_or_add_image_part(image_path)
+    amod = ('<a:alphaModFix amt="%d"/>' % int(alpha)) if alpha is not None else ""
+    xml = (
+        '<p:pic %s>'
+        '<p:nvPicPr><p:cNvPr id="%d" name="deco-logo"/>'
+        '<p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr>'
+        '<p:nvPr/></p:nvPicPr>'
+        '<p:blipFill><a:blip r:embed="%s">%s</a:blip>'
+        '<a:stretch><a:fillRect/></a:stretch></p:blipFill>'
+        '<p:spPr><a:xfrm><a:off x="%d" y="%d"/><a:ext cx="%d" cy="%d"/></a:xfrm>'
+        '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr>'
+        '</p:pic>'
+    ) % (nsdecls("p", "a", "r"), _next_id(), rId, amod,
+         int(Inches(x)), int(Inches(y)), int(Inches(w)), int(Inches(h)))
+    spTree = layout.shapes._spTree
+    if to_back:
+        spTree.insert(2, parse_xml(xml))    # after nvGrpSpPr, grpSpPr -> back
+    else:
+        spTree.append(parse_xml(xml))
+
+
+def watermark(layout, W, H, dark=False):
+    """Faint DGG mark, bottom-right, behind content. White on brand-blue
+    layouts, blue on light ones."""
+    path = LOGO_WHITE if dark else LOGO_BLUE
+    w = 1.7
+    deco_picture(layout, W - 0.4 - w, H - 0.4 - w / _png_aspect(path), w, path,
+                 alpha=42000 if dark else 22000, to_back=True)
+
+
+def title_logo(layout, x, y=0.7, w=3.2):
+    """Blue DGG mark as the title-slide hero (replaces the text masthead)."""
+    deco_picture(layout, x, y, w, LOGO_BLUE)
 
 
 def masthead(layout, W, M, dark=False):
@@ -202,7 +264,7 @@ def build_theme(prs):
     t = lays[L_TITLE]
     t.name = "DGG Title"
     bg(t, PAPER)
-    masthead(t, W, M)
+    title_logo(t, M)          # hero DGG mark, top-left (no text masthead here)
     move(t.placeholders[0], M, 2.9, W - 2 * M, 1.4)
     style_ph(t.placeholders[0], HEAD, 30, INK)
     move(t.placeholders[1], M, 4.35, W - 2 * M, 1.0)
@@ -217,6 +279,7 @@ def build_theme(prs):
     deco_rect(s, M, 4.6, 3.2, 0.04, WHITE)
     move(s.placeholders[1], M, 4.85, W - 2 * M, 1.0)
     style_ph(s.placeholders[1], BODY, 15, PERI, bold=False)
+    watermark(s, W, H, dark=True)
 
     # ---- DGG Content (masthead + title + bullets) ----
     c = lays[L_CONTENT]
@@ -228,6 +291,7 @@ def build_theme(prs):
     style_ph(c.placeholders[0], HEAD, 22, BRAND)
     move(c.placeholders[1], M, 2.25, W - 2 * M, 4.4)
     style_ph(c.placeholders[1], BODY, 15, INK, bold=False, bullet=True)
+    watermark(c, W, H)
 
     # ---- DGG Two Content ----
     tw = lays[L_TWO]
@@ -241,6 +305,7 @@ def build_theme(prs):
     for idx, x in ((1, M), (2, M + half + 0.5)):
         move(tw.placeholders[idx], x, 2.25, half, 4.4)
         style_ph(tw.placeholders[idx], BODY, 14, INK, bold=False, bullet=True)
+    watermark(tw, W, H)
 
     # ---- DGG Title Only ----
     to = lays[L_TITLE_ONLY]
@@ -250,6 +315,7 @@ def build_theme(prs):
     deco_rect(to, M, 2.02, W - 2 * M, 0.012, PERI)
     move(to.placeholders[0], M, 1.3, W - 2 * M, 0.7)
     style_ph(to.placeholders[0], HEAD, 22, BRAND)
+    watermark(to, W, H)
 
     # ---- DGG Closing (brand-blue CTA) -- 'Content with Caption': ph0 title,
     # ph1 object (hidden offscreen), ph2 horizontal body.
@@ -259,7 +325,7 @@ def build_theme(prs):
     move(cl.placeholders[0], M, 2.6, W - 2 * M, 1.0)
     style_ph(cl.placeholders[0], HEAD, 30, WHITE)
     deco_rect(cl, M, 3.55, 3.2, 0.04, RED)
-    deco_text(cl, W - M - 3, H - 1.1, 3, 0.5, "DGG", 16, WHITE, HEAD, algn="r")
+    watermark(cl, W, H, dark=True)
     move(cl.placeholders[1], -2, -2, 0.02, 0.02)          # hide object ph
     move(cl.placeholders[2], M, 3.95, W - 2 * M - 2, 1.4)
     style_ph(cl.placeholders[2], BODY, 16, WHITE, bold=False)
@@ -268,6 +334,7 @@ def build_theme(prs):
     b = lays[L_BLANK]
     b.name = "DGG Blank"
     bg(b, PAPER)
+    watermark(b, W, H)
 
     style_theme(prs)
     return sm

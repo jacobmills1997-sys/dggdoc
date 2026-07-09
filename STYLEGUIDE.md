@@ -189,10 +189,17 @@ embedding.
 
 Selectable layouts: `DGG Title`, `DGG Section` (brand-blue), `DGG Content`
 (masthead + blue title + blue bullets, mirrors the PDF), `DGG Two Content`,
-`DGG Title Only`, `DGG Closing` (brand-blue CTA with the DGG mark), `DGG Blank`.
+`DGG Title Only`, `DGG Closing` (brand-blue CTA), `DGG Blank`.
 Theme name "Digital Ground Game"; theme colors = the DGG palette; major/minor
 fonts = Roboto Condensed / Roboto. Same palette constants as the PDFs, imported
 from `dgg_pdf`.
+
+The bundled DGG mark (`dggdoc/assets/DGG_LOGO_FULL.svg`, with derived opaque
+PNGs) carries the brand: the title layout shows it as the hero (in place of the
+text masthead), and every other layout gets it as a faint bottom-right watermark
+(blue on light layouts, white on the brand-blue ones). It lives on the layouts,
+so every slide inherits it. Regenerate the PNGs from the SVG with
+`python3 dggdoc/assets/build_logo_pngs.py` (cairosvg + Pillow; dev-only).
 
 Auto-build a deck from source: `python3 ingest.py doc.md --template slides`
 (or `.tex` / `.docx`). Same parse as the PDF path; the block IR is segmented
@@ -203,9 +210,12 @@ How it works, for future edits: backgrounds and placeholder positions use the
 python-pptx high-level API on each layout; placeholder text formatting is set via
 the placeholder's `a:lstStyle/a:lvl1pPr/a:defRPr` (NOT run fonts — those do not
 propagate to slide text); decoration (wordmark, rules) is raw-XML `<p:sp>`
-appended to the layout's shape tree (LayoutShapes has no `add_shape`); the theme
-font/color scheme is an XML edit of the theme part. Verified via LibreOffice
-preview; confirm the selectable-theme behavior by importing to Google Slides.
+appended to the layout's shape tree (LayoutShapes has no `add_shape`); the logo
+is a raw-XML `<p:pic>` whose image part is related via
+`layout.part.get_or_add_image_part`, with `a:alphaModFix` for the watermark
+opacity (LayoutShapes has no `add_picture` either); the theme font/color scheme
+is an XML edit of the theme part. Verified via LibreOffice preview; confirm the
+selectable-theme behavior by importing to Google Slides.
 
 ## The wiki (MediaWiki)
 
